@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}Leaderboard — HabitQuest{% endblock %}
+{% block page %}leaderboard{% endblock %}
+{% block content %}
+<div class="row"><h2>🏆 Leaderboard</h2>
+<div><button class="btn" id="week-btn" onclick="load('week')">This week</button>
+<button class="btn ghost" id="all-btn" onclick="load('all')">All time</button></div></div>
+<div class="podium" id="podium"></div>
+<div class="card" style="margin-top:16px"><table><thead><tr><th>Rank</th><th>Player</th><th>Level</th><th>Streak</th><th>XP</th></tr></thead>
+<tbody id="rows"></tbody></table></div>
+{% endblock %}
+{% block api_hint %}GET /api/leaderboard/?period=week|all{% endblock %}
+{% block scripts %}
+<script>
+requireLogin();
+const medals = ['🥇','🥈','🥉'];
+async function load(period) {
+  document.getElementById('week-btn').className = 'btn' + (period === 'week' ? '' : ' ghost');
+  document.getElementById('all-btn').className = 'btn' + (period === 'all' ? '' : ' ghost');
+  const data = await api('/leaderboard/?period=' + period);
+  const top = data.results.slice(0, 3);
+  const order = [top[1], top[0], top[2]].filter(Boolean);
+  podium.innerHTML = order.map(user => '<div class="card' + (user.rank === 1 ? ' first' : '') + '"><div style="font-size:38px">' + medals[user.rank - 1] + '</div><b>' + user.username + (user.is_me ? ' (you)' : '') + '</b><div class="xp">' + user.xp.toLocaleString() + ' XP</div><div class="muted">Level ' + user.level + ' ' + user.level_title + '</div></div>').join('');
+  rows.innerHTML = data.results.map(user => '<tr class="' + (user.is_me ? 'me' : '') + '"><td>' + (medals[user.rank - 1] || user.rank) + '</td><td>' + user.username + (user.is_me ? ' (you)' : '') + '</td><td>' + user.level + ' ' + user.level_title + '</td><td>🔥 ' + user.current_streak + '</td><td class="xp">' + user.xp.toLocaleString() + '</td></tr>').join('');
+}
+load('week');
+</script>
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block title %}My Habits — HabitQuest{% endblock %}
+{% block page %}habits{% endblock %}
+{% block content %}
+<div class="row"><h2>My Habits</h2><button class="btn" onclick="showForm()">+ New Habit</button></div>
+<div class="card" id="form-card" style="display:none">
+  <h3 id="form-title">New habit</h3>
+  <label>Name</label><input id="habit-name" placeholder="Read 10 pages">
+  <label>XP value</label><input id="xp-value" type="number" value="20" min="1" max="500">
+  <label>Days</label>
+  <div class="days" id="days"></div>
+  <label>Reminder time</label><input id="reminder" type="time">
+  <div class="row"><button class="btn" onclick="save()">Save Habit</button>
+  <button class="btn ghost" onclick="document.getElementById('form-card').style.display='none'">Cancel</button></div>
+</div>
+<div id="list"><p class="muted">Loading...</p></div>
+{% endblock %}
+{% block api_hint %}GET/POST /api/habits/ · PATCH/DELETE /api/habits/&lt;id&gt;/{% endblock %}
+{% block scripts %}
+<script>
+requireLogin();
+let editingId = null;
+const dayCodes = ['mon','tue','wed','thu','fri','sat','sun'];
+days.innerHTML = dayCodes.map(d => '<label><input type="checkbox" value="' + d + '" checked>' + d + '</label>').join('');
+function showForm(habit) {
+  editingId = habit ? habit.id : null;
+  document.getElementById('form-title').textContent = habit ? 'Edit habit' : 'New habit';
+  document.getElementById('habit-name').value = habit ? habit.name : '';
+  document.getElementById('xp-value').value = habit ? habit.xp_value : 20;
+  reminder.value = habit && habit.reminder_time ? habit.reminder_time.slice(0,5) : '';
+  document.querySelectorAll('#days input').forEach(box => box.checked = !habit || habit.days.includes(box.value));
+  document.getElementById('form-card').style.display = 'block';
+}
+async function save() {
+  const selected = [...document.querySelectorAll('#days input:checked')].map(box => box.value);
+  const body = { name: document.getElementById('habit-name').value, xp_value: Number(document.getElementById('xp-value').value), days_of_week: selected.join(','), reminder_time: reminder.value || null, is_active: true };
+  try {
+    if (editingId) await api('/habits/' + editingId + '/', { method: 'PATCH', body: JSON.stringify(body) });
+    else await api('/habits/', { method: 'POST', body: JSON.stringify(body) });
+    document.getElementById('form-card').style.display = 'none';
+    toast('Habit saved'); load();
+  } catch (e) { toast('Check the habit details'); }
+}
+async function removeHabit(id) {
+  if (!confirm('Delete this habit?')) return;
+  await api('/habits/' + id + '/', { method: 'DELETE' });
+  toast('Habit deleted'); load();
+}
+async function load() {
+  const data = await api('/habits/');
+  const items = data.results || data;
+  list.innerHTML = items.length ? '' : '<div class="card">No habits yet.</div>';
+  items.forEach(h => {
+    const card = document.createElement('div'); card.className = 'card habit';
+    card.innerHTML = '<div class="grow"><b>' + h.name + '</b><div class="muted">' + h.days.join(', ') + (h.reminder_time ? ' · ⏰ ' + h.reminder_time.slice(0,5) : '') + '</div></div><span class="xp">+' + h.xp_value + ' XP</span>';
+    const edit = document.createElement('button'); edit.className = 'btn ghost'; edit.textContent = 'Edit'; edit.onclick = () => showForm(h);
+    const del = document.createElement('button'); del.className = 'btn danger'; del.textContent = 'Delete'; del.onclick = () => removeHabit(h.id);
+    card.append(edit, del); list.appendChild(card);
+  });
+}
+load();
+</script>
+{% endblock %}

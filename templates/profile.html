@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}Profile — HabitQuest{% endblock %}
+{% block page %}profile{% endblock %}
+{% block content %}
+<div class="card banner">
+  <div class="muted" id="username">Player</div>
+  <div class="big" id="level">Level —</div>
+  <div class="progress"><div id="progress" style="width:0%"></div></div>
+  <div class="row"><span><b id="xp">0</b> XP</span><span class="muted" id="next"></span></div>
+</div>
+<div class="grid">
+  <div class="card"><div class="muted">Current streak</div><div class="big">🔥 <span id="streak">0</span></div></div>
+  <div class="card"><div class="muted">Longest streak</div><div class="big" id="longest">0</div></div>
+  <div class="card"><div class="muted">Streak freezes</div><div class="big">🧊 <span id="freezes">0</span></div></div>
+</div>
+<div class="card"><h3>XP this week</h3><div class="bars" id="bars"></div><div class="bar-labels" id="labels"></div></div>
+<h3>Badges</h3>
+<div class="grid" id="badges"></div>
+{% endblock %}
+{% block api_hint %}GET /api/profile/ · GET /api/stats/weekly/{% endblock %}
+{% block scripts %}
+<script>
+requireLogin();
+async function load() {
+  const data = await api('/profile/');
+  username.textContent = data.username;
+  level.textContent = 'Level ' + data.level + ' ' + data.level_title;
+  xp.textContent = data.total_xp.toLocaleString();
+  progress.style.width = data.progress_percent + '%';
+  next.textContent = data.xp_to_next_level + ' XP to next level';
+  streak.textContent = data.current_streak;
+  longest.textContent = data.longest_streak;
+  freezes.textContent = data.streak_freezes;
+  badges.innerHTML = data.badges.map(b => '<div class="card badge' + (b.earned ? '' : ' locked') + '"><div class="icon">' + b.icon + '</div><b>' + b.name + '</b><div class="muted">' + b.description + '</div></div>').join('');
+  const weekly = await api('/stats/weekly/');
+  const max = Math.max(...weekly.days.map(d => d.xp), 1);
+  bars.innerHTML = weekly.days.map(d => '<div class="bar" style="height:' + Math.max(d.xp * 100 / max, 3) + '%"><span>' + d.xp + '</span></div>').join('');
+  labels.innerHTML = weekly.days.map(d => '<div>' + d.date.slice(5) + '</div>').join('');
+}
+load();
+</script>
+{% endblock %}

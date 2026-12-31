@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}Settings — HabitQuest{% endblock %}
+{% block page %}settings{% endblock %}
+{% block content %}
+<h2>Settings</h2>
+<div class="card">
+  <div class="row"><div><b>Daily reminders</b><div class="muted">Remind me before my streak breaks.</div></div>
+  <label class="switch"><input type="checkbox" id="reminder" onchange="saveReminder()"> On</label></div>
+</div>
+<div class="card row"><div><b>Streak freezes</b><div class="muted">Protects your streak on a missed day.</div></div>
+<div class="big">🧊 <span id="freezes">0</span></div></div>
+<div class="card row"><div><b>Theme</b><div class="muted">Dark or light game board.</div></div>
+<button class="btn ghost" onclick="toggleTheme()">🌓 Switch theme</button></div>
+<div class="card"><button class="btn danger" onclick="logout()">Logout</button></div>
+{% endblock %}
+{% block api_hint %}GET/PATCH /api/profile/{% endblock %}
+{% block scripts %}
+<script>
+requireLogin();
+async function load() {
+  const data = await api('/profile/');
+  reminder.checked = data.reminder_enabled;
+  freezes.textContent = data.streak_freezes;
+}
+async function saveReminder() {
+  await api('/profile/', { method: 'PATCH', body: JSON.stringify({ reminder_enabled: reminder.checked }) });
+  toast('Settings saved');
+}
+load();
+</script>
+{% endblock %}

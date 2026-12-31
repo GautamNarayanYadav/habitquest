@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}Today — HabitQuest{% endblock %}
+{% block page %}today{% endblock %}
+{% block content %}
+<div class="card banner">
+  <div class="row"><div><div class="muted">Your level</div><div class="big" id="level">Level —</div></div>
+  <div style="text-align:right"><div class="flame">🔥 <span id="streak">0</span></div><div class="muted">day streak</div></div></div>
+  <div class="progress"><div id="progress" style="width:0%"></div></div>
+  <div class="row"><span><b id="xp">0</b> XP</span><span class="muted" id="next"></span></div>
+</div>
+<h2>Today quests</h2>
+<div id="habits"><p class="muted">Loading quests...</p></div>
+{% endblock %}
+{% block api_hint %}GET /api/habits/today/ · POST /api/habits/&lt;id&gt;/tick/{% endblock %}
+{% block scripts %}
+<script>
+requireLogin();
+async function load() {
+  const data = await api('/habits/today/');
+  level.textContent = 'Level ' + data.level + ' ' + data.level_title;
+  streak.textContent = data.current_streak;
+  xp.textContent = data.total_xp.toLocaleString();
+  progress.style.width = data.progress_percent + '%';
+  next.textContent = data.xp_to_next_level + ' XP to next level';
+  habits.innerHTML = data.habits.length ? '' : '<div class="card">No quests today. Add one from My Habits.</div>';
+  data.habits.forEach(h => {
+    const card = document.createElement('div'); card.className = 'card habit';
+    card.innerHTML = '<div class="grow"><b>' + h.name + '</b><div class="muted">' + (h.reminder_time ? '⏰ ' + h.reminder_time.slice(0,5) : 'Any time') + '</div></div><span class="xp">+' + h.xp_value + ' XP</span>';
+    const btn = document.createElement('button'); btn.className = 'tick' + (h.done ? ' done' : ''); btn.textContent = '✓';
+    btn.onclick = event => tick(h, btn, event);
+    card.appendChild(btn); habits.appendChild(card);
+  });
+}
+async function tick(habit, btn, event) {
+  const data = await api('/habits/' + habit.id + '/tick/', { method: 'POST', body: '{}' });
+  btn.classList.toggle('done', data.done);
+  if (data.done) {
+    const float = document.createElement('div'); float.className = 'xp-float';
+    float.textContent = '+' + data.xp_change + ' XP';
+    float.style.left = event.clientX + 'px'; float.style.top = event.clientY + 'px';
+    document.body.appendChild(float); setTimeout(() => float.remove(), 1150);
+  }
+  data.new_badges.forEach(b => toast(b.icon + ' Badge earned: ' + b.name));
+  if (data.level_up) celebrate(data);
+  load();
+}
+function celebrate(data) {
+  const overlay = document.createElement('div'); overlay.className = 'celebrate';
+  overlay.innerHTML = '<div class="box"><div style="font-size:56px">🎉</div><h2>Level up!</h2><p class="big">Level ' + data.level + ' ' + data.level_title + '</p><button class="btn" onclick="this.closest(\'.celebrate\').remove()">Awesome</button></div>';
+  document.body.appendChild(overlay);
+}
+load();
+</script>
+{% endblock %}

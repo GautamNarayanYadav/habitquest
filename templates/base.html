@@ -1,0 +1,44 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}HabitQuest{% endblock %}</title>
+<link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="logo">🎮 HabitQuest</div>
+    <p class="muted">Turn habits into a game.</p>
+    <nav class="nav">
+      <a href="/" data-nav="today">🏠 Today</a>
+      <a href="/habits/" data-nav="habits">🎯 My Habits</a>
+      <a href="/leaderboard/" data-nav="leaderboard">🏆 Leaderboard</a>
+      <a href="/profile/" data-nav="profile">⭐ Profile</a>
+      <a href="/settings/" data-nav="settings">⚙️ Settings</a>
+    </nav>
+    <button class="btn ghost" onclick="toggleTheme()">🌓 Theme</button>
+    <button class="btn ghost" onclick="logout()">Logout</button>
+  </aside>
+  <main>
+    {% block content %}{% endblock %}
+    <div class="api-hint">{% block api_hint %}{% endblock %}</div>
+  </main>
+</div>
+<nav class="bottom-nav">
+  <a href="/" data-nav="today">🏠<br>Today</a>
+  <a href="/habits/" data-nav="habits">🎯<br>Habits</a>
+  <a href="/leaderboard/" data-nav="leaderboard">🏆<br>Rank</a>
+  <a href="/profile/" data-nav="profile">⭐<br>Profile</a>
+  <a href="/settings/" data-nav="settings">⚙️<br>Settings</a>
+</nav>
+<script src="{% static 'js/api.js' %}"></script>
+<script>
+  const page = '{% block page %}today{% endblock %}';
+  document.querySelectorAll('[data-nav]').forEach(a => { if (a.dataset.nav === page) a.classList.add('active'); });
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
